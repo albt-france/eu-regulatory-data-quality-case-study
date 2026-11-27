@@ -1,0 +1,44 @@
+table dim_energy
+	lineageTag: 505fa4ab-8ddb-53e8-b72c-6d7869b06eab
+
+	column energy_key
+		dataType: int64
+		isHidden
+		formatString: 0
+		lineageTag: f6656ac5-59b9-5f36-b010-907c9a0933df
+		summarizeBy: none
+		sourceColumn: energy_key
+
+	column energy_group
+		dataType: string
+		lineageTag: 0caee980-80d5-53eb-aa07-d4f6d9c8e8b9
+		summarizeBy: none
+		sourceColumn: energy_group
+
+	column energy_label
+		dataType: string
+		lineageTag: e6e26049-e6cd-51cb-a3bf-2ffe0ff474bf
+		summarizeBy: none
+		sourceColumn: energy_label
+
+	column energy_family
+		dataType: string
+		lineageTag: 1581910f-c017-586f-9076-2cdc4cddf856
+		summarizeBy: none
+		sourceColumn: energy_family
+
+	column is_non_plugin
+		dataType: boolean
+		lineageTag: 1a72dfb0-787c-507f-9fa1-170b9decfbc1
+		summarizeBy: none
+		sourceColumn: is_non_plugin
+
+	partition dim_energy = m
+		mode: import
+		source =
+				let
+					Source = Csv.Document(File.Contents(DataFolder & "model\powerbi\dim_energy.csv"), [Delimiter=",", Encoding=65001, QuoteStyle=QuoteStyle.Csv]),
+					Promoted = Table.PromoteHeaders(Source, [PromoteAllScalars=true]),
+					Typed = Table.TransformColumnTypes(Promoted, {{"energy_key", Int64.Type}, {"energy_group", type text}, {"energy_label", type text}, {"energy_family", type text}, {"is_non_plugin", type logical}}, "en-US")
+				in
+					Typed

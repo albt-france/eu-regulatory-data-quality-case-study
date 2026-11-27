@@ -1,0 +1,71 @@
+table reconciliation
+	lineageTag: f4694618-78a5-52f3-8ad5-85b95276ea5b
+
+	column layer
+		dataType: string
+		lineageTag: 006f1e8f-2cd0-5ffc-bd26-0e9faaecec75
+		summarizeBy: none
+		sourceColumn: layer
+
+	column country
+		dataType: string
+		lineageTag: 87301f0d-c3ea-5f5d-ac58-4059dcfdcdbd
+		summarizeBy: none
+		sourceColumn: country
+
+	column year
+		dataType: int64
+		formatString: 0
+		lineageTag: 2c915daf-f5cd-562b-a555-46b1c824493b
+		summarizeBy: none
+		sourceColumn: year
+
+	column submitted_scaled
+		dataType: int64
+		formatString: #,0
+		lineageTag: f309d9f5-2c2f-5186-b0d2-3bd7748bcfc1
+		summarizeBy: none
+		sourceColumn: submitted_scaled
+
+	column eurostat_registrations
+		dataType: double
+		formatString: #,0
+		lineageTag: 9c056a48-e5bd-5c20-ae8c-2f20855163cd
+		summarizeBy: none
+		sourceColumn: eurostat_registrations
+
+	column gap
+		dataType: double
+		formatString: #,0
+		lineageTag: 1ebbb39f-5922-517b-98d8-3e489af5e419
+		summarizeBy: none
+		sourceColumn: gap
+
+	column gap_pct
+		dataType: double
+		formatString: 0.0%
+		lineageTag: fe3ebd95-044b-58bd-a7eb-a89602cb9521
+		summarizeBy: none
+		sourceColumn: gap_pct
+
+	column eurostat_flags
+		dataType: string
+		lineageTag: 17b27f81-9f37-53c1-a9c6-8dbc3f23f898
+		summarizeBy: none
+		sourceColumn: eurostat_flags
+
+	column status
+		dataType: string
+		lineageTag: b31a1d3a-d67e-537c-bd54-d5822e266fcb
+		summarizeBy: none
+		sourceColumn: status
+
+	partition reconciliation = m
+		mode: import
+		source =
+				let
+					Source = Csv.Document(File.Contents(DataFolder & "model\powerbi\reconciliation.csv"), [Delimiter=",", Encoding=65001, QuoteStyle=QuoteStyle.Csv]),
+					Promoted = Table.PromoteHeaders(Source, [PromoteAllScalars=true]),
+					Typed = Table.TransformColumnTypes(Promoted, {{"layer", type text}, {"country", type text}, {"year", Int64.Type}, {"submitted_scaled", Int64.Type}, {"eurostat_registrations", type number}, {"gap", type number}, {"gap_pct", type number}, {"eurostat_flags", type text}, {"status", type text}}, "en-US")
+				in
+					Typed

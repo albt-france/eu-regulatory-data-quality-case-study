@@ -1,0 +1,95 @@
+table fact_registration
+	lineageTag: 83f2ae4b-9133-5937-b4c7-5b0679ccb848
+
+	column month_start
+		dataType: dateTime
+		formatString: mmm yyyy
+		lineageTag: 151d61b3-c805-5bb8-aa7f-806a396bed1d
+		summarizeBy: none
+		sourceColumn: month_start
+
+		annotation UnderlyingDateTimeDataType = Date
+
+	column country_key
+		dataType: int64
+		isHidden
+		formatString: 0
+		lineageTag: 9b435dbb-2065-556d-a265-eb3e98799822
+		summarizeBy: none
+		sourceColumn: country_key
+
+	column energy_key
+		dataType: int64
+		isHidden
+		formatString: 0
+		lineageTag: 5490d9c3-5a30-50b1-8ace-309e76db58b0
+		summarizeBy: none
+		sourceColumn: energy_key
+
+	column manufacturer_key
+		dataType: int64
+		isHidden
+		formatString: 0
+		lineageTag: a26ef834-f542-550c-bbb1-360f28de8f60
+		summarizeBy: none
+		sourceColumn: manufacturer_key
+
+	column batch_key
+		dataType: int64
+		isHidden
+		formatString: 0
+		lineageTag: c546ad0d-e541-5c0b-8f87-5798aba6bf05
+		summarizeBy: none
+		sourceColumn: batch_key
+
+	column vehicles
+		dataType: int64
+		formatString: #,0
+		lineageTag: 5e09e245-d51a-5f3d-afc6-03331b88fb07
+		summarizeBy: none
+		sourceColumn: vehicles
+
+	column registrations
+		dataType: int64
+		formatString: #,0
+		lineageTag: 5a6e8211-d01b-50ec-8e84-779732b34957
+		summarizeBy: none
+		sourceColumn: registrations
+
+	column co2_sum
+		dataType: double
+		formatString: #,0
+		lineageTag: 3f3556ae-c57f-5421-b9fc-5b34a2482046
+		summarizeBy: none
+		sourceColumn: co2_sum
+
+	column co2_n
+		dataType: int64
+		formatString: #,0
+		lineageTag: 17b08821-370c-5e13-b7d9-68e2db70a195
+		summarizeBy: none
+		sourceColumn: co2_n
+
+	column mass_sum
+		dataType: double
+		formatString: #,0
+		lineageTag: 9167d684-3ea0-5d4b-a559-d676c72905d2
+		summarizeBy: none
+		sourceColumn: mass_sum
+
+	column mass_n
+		dataType: int64
+		formatString: #,0
+		lineageTag: 07209bb6-9f90-55eb-abec-7de33b43b070
+		summarizeBy: none
+		sourceColumn: mass_n
+
+	partition fact_registration = m
+		mode: import
+		source =
+				let
+					Source = Csv.Document(File.Contents(DataFolder & "model\powerbi\fact_registration.csv"), [Delimiter=",", Encoding=65001, QuoteStyle=QuoteStyle.Csv]),
+					Promoted = Table.PromoteHeaders(Source, [PromoteAllScalars=true]),
+					Typed = Table.TransformColumnTypes(Promoted, {{"month_start", type date}, {"country_key", Int64.Type}, {"energy_key", Int64.Type}, {"manufacturer_key", Int64.Type}, {"batch_key", Int64.Type}, {"vehicles", Int64.Type}, {"registrations", Int64.Type}, {"co2_sum", type number}, {"co2_n", Int64.Type}, {"mass_sum", type number}, {"mass_n", Int64.Type}}, "en-US")
+				in
+					Typed

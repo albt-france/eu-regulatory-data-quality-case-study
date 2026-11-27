@@ -1,0 +1,23 @@
+model Model
+	culture: en-US
+	defaultPowerBIDataSourceVersion: powerBI_V3
+	sourceQueryCulture: en-US
+	dataAccessOptions
+		legacyRedirects
+		returnErrorValuesAsNull
+
+annotation __PBI_TimeIntelligenceEnabled = 0
+
+annotation PBI_QueryOrder = ["Date", "dim_country", "dim_energy", "dim_manufacturer", "dim_batch", "fact_registration", "validation_results", "reconciliation", "pub_country_public", "pub_eu_trend", "_Measures", "DataFolder"]
+
+ref table Date
+ref table dim_country
+ref table dim_energy
+ref table dim_manufacturer
+ref table dim_batch
+ref table fact_registration
+ref table validation_results
+ref table reconciliation
+ref table pub_country_public
+ref table pub_eu_trend
+ref table _Measures

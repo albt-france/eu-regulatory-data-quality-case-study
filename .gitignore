@@ -1,0 +1,15 @@
+.env
+__pycache__/
+.ipynb_checkpoints/
+data/raw/
+data/simulated/
+data/model/
+data/_hidden_truth.csv
+DECISIONS.md
+HANDOFF*.md
+*.pbix
+cache.abf
+localSettings.json
+.pbi/
+site/report/_*.pdf
+site/report/report.html

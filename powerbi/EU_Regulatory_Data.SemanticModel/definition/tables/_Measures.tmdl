@@ -1,0 +1,79 @@
+table _Measures
+	lineageTag: 388ae302-d441-522c-816c-5287c88b0819
+
+	/// Number of newly registered passenger cars in validated submissions (simulated records x scale 4).
+	measure Registrations = SUM ( fact_registration[registrations] )
+		formatString: #,0
+		displayFolder: SIMULATED
+		lineageTag: 5432ff82-5295-5835-9157-3a9ed49988dd
+
+	/// Battery electric registrations divided by all registrations.
+	measure 'BEV Share' = DIVIDE ( CALCULATE ( [Registrations], dim_energy[energy_group] = "BEV" ), [Registrations] )
+		formatString: 0.0%
+		displayFolder: SIMULATED
+		lineageTag: 39030f97-ab5e-526b-893c-6b62456119ce
+
+	/// Plug-in hybrid registrations (code PHEV in v1, PHEV-P and PHEV-D in v2) divided by all registrations.
+	measure 'PHEV Share' = DIVIDE ( CALCULATE ( [Registrations], dim_energy[energy_group] = "PHEV" ), [Registrations] )
+		formatString: 0.0%
+		displayFolder: SIMULATED
+		lineageTag: 8e017c69-3dce-5633-a8bc-15db7be44351
+
+	/// Registration-weighted average WLTP CO2 - sum of valid CO2 values divided by their count. Quarantined values (rule R07, R08) are excluded.
+	measure 'Avg CO2 (weighted)' = DIVIDE ( SUM ( fact_registration[co2_sum] ), SUM ( fact_registration[co2_n] ) )
+		formatString: 0.0
+		displayFolder: SIMULATED
+		lineageTag: 67eb3b96-b96b-52bb-b2b3-2bca802860b4
+
+	/// Share of submitted batches that pass every blocking rule at first submission.
+	measure 'Validation Pass Rate' = DIVIDE ( COUNTROWS ( FILTER ( dim_batch, dim_batch[failed] = FALSE ) ), COUNTROWS ( dim_batch ) )
+		formatString: 0.0%
+		displayFolder: SIMULATED
+		lineageTag: 75586a79-7d1d-5b09-b6ea-3a5531a58d93
+
+	/// Rows failing a rule divided by rows checked by that rule.
+	measure 'Rule Failure Rate' = DIVIDE ( SUM ( validation_results[n_fail] ), SUM ( validation_results[n_checked] ) )
+		formatString: 0.00%
+		displayFolder: SIMULATED
+		lineageTag: 4c80ca24-c268-5739-9833-a6d621fd3e2b
+
+	/// (validated submissions x scale - Eurostat) / Eurostat, validated layer.
+	measure 'Reconciliation Gap %' = DIVIDE ( CALCULATE ( SUM ( reconciliation[gap] ), reconciliation[layer] = "validated" ), CALCULATE ( SUM ( reconciliation[eurostat_registrations] ), reconciliation[layer] = "validated" ) )
+		formatString: 0.0%
+		displayFolder: SIMULATED
+		lineageTag: 21856bdf-cbdd-50fd-8f8f-6d872de4ec9a
+
+	/// Number of country-years whose validated total is within 3 % (or 200 registrations) of Eurostat.
+	measure 'Country-Years Within Tolerance' = CALCULATE ( COUNTROWS ( reconciliation ), reconciliation[layer] = "validated", reconciliation[status] = "within_tolerance" )
+		formatString: 0
+		displayFolder: SIMULATED
+		lineageTag: 2d74ce4d-f825-5dd2-bd01-c80f75bb0803
+
+	/// Batches filed after the reporting deadline (not loaded until the revision cycle).
+	measure 'Late Batches' = CALCULATE ( COUNTROWS ( dim_batch ), dim_batch[status] = "excluded_late" )
+		formatString: 0
+		displayFolder: SIMULATED
+		lineageTag: 4a560b39-628d-569d-96af-dcc4f4562c22
+
+	/// New passenger cars as published by Eurostat (road_eqr_carpda, mot_nrg = TOTAL).
+	measure 'Eurostat New Cars' = SUM ( pub_country_public[new_cars] )
+		formatString: #,0
+		displayFolder: PUBLIC DATA
+		lineageTag: 3b6e10a6-71d5-5edd-b6c8-0e7a4f66b8b0
+
+	/// Battery electric (mot_nrg = ELC) divided by all new cars (TOTAL), as published by Eurostat.
+	measure 'Eurostat BEV Share' = DIVIDE ( SUM ( pub_country_public[bev] ), SUM ( pub_country_public[new_cars] ) )
+		formatString: 0.0%
+		displayFolder: PUBLIC DATA
+		lineageTag: 888060eb-c2b8-5619-a4da-e34b46c45aa3
+
+	column Value
+		dataType: string
+		isHidden
+		lineageTag: c0ab4e21-f648-5d20-8c49-828aea8930a8
+		summarizeBy: none
+		sourceColumn: Value
+
+	partition _Measures = m
+		mode: import
+		source = #table(type table [Value = text], {})

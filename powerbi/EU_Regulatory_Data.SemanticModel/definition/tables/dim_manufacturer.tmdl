@@ -1,0 +1,32 @@
+table dim_manufacturer
+	lineageTag: 3e8b164d-74c3-57b5-9fd4-f4aa6717b4f3
+
+	column manufacturer_key
+		dataType: int64
+		isHidden
+		formatString: 0
+		lineageTag: e8135105-87a0-525d-a7b1-d44c5ce4cc2c
+		summarizeBy: none
+		sourceColumn: manufacturer_key
+
+	column manufacturer_id
+		dataType: string
+		lineageTag: 96712c64-3398-5b94-beec-c67a2d444240
+		summarizeBy: none
+		sourceColumn: manufacturer_id
+
+	column group_id
+		dataType: string
+		lineageTag: a6d54ad0-b954-5d32-9ec7-a62f7df36148
+		summarizeBy: none
+		sourceColumn: group_id
+
+	partition dim_manufacturer = m
+		mode: import
+		source =
+				let
+					Source = Csv.Document(File.Contents(DataFolder & "model\powerbi\dim_manufacturer.csv"), [Delimiter=",", Encoding=65001, QuoteStyle=QuoteStyle.Csv]),
+					Promoted = Table.PromoteHeaders(Source, [PromoteAllScalars=true]),
+					Typed = Table.TransformColumnTypes(Promoted, {{"manufacturer_key", Int64.Type}, {"manufacturer_id", type text}, {"group_id", type text}}, "en-US")
+				in
+					Typed

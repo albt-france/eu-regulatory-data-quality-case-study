@@ -1,0 +1,46 @@
+table Date
+	lineageTag: beb382c6-5ea9-54aa-b250-3ea075e8c233
+	dataCategory: Time
+
+	column Date
+		dataType: dateTime
+		isKey
+		formatString: dd mmm yyyy
+		lineageTag: 8fd60d01-779f-5397-8221-d3dc1310fc5b
+		summarizeBy: none
+		sourceColumn: Date
+
+		annotation UnderlyingDateTimeDataType = Date
+
+	column Year
+		dataType: int64
+		formatString: 0
+		lineageTag: 623cf3a7-083c-5747-bcca-e50d5dab0358
+		summarizeBy: none
+		sourceColumn: Year
+
+	column Month
+		dataType: string
+		lineageTag: c6249a18-0cd4-5eb4-bd4a-6b5d9af2eb81
+		summarizeBy: none
+		sourceColumn: Month
+		sortByColumn: MonthNumber
+
+	column MonthNumber
+		dataType: int64
+		isHidden
+		lineageTag: 4f91f396-5532-5ef4-9b7e-25796bf18d23
+		summarizeBy: none
+		sourceColumn: MonthNumber
+
+	partition Date = m
+		mode: import
+		source =
+				let
+					Dates = List.Dates(#date(2023, 1, 1), Duration.Days(#date(2025, 12, 31) - #date(2023, 1, 1)) + 1, #duration(1, 0, 0, 0)),
+					T = Table.FromList(Dates, Splitter.SplitByNothing(), type table [Date = date]),
+					Y = Table.AddColumn(T, "Year", each Date.Year([Date]), Int64.Type),
+					M = Table.AddColumn(Y, "Month", each Date.ToText([Date], "MMM", "en-US"), type text),
+					N = Table.AddColumn(M, "MonthNumber", each Date.Month([Date]), Int64.Type)
+				in
+					N

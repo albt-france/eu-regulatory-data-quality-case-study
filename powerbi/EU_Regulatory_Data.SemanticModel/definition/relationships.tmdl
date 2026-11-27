@@ -1,0 +1,31 @@
+relationship a8f997bf-5cf7-58a5-bbbd-1af2b8f36455
+	fromColumn: fact_registration.month_start
+	toColumn: Date.Date
+
+relationship c279adc8-1068-56aa-afc7-a2f081b7c6c8
+	fromColumn: fact_registration.country_key
+	toColumn: dim_country.country_key
+
+relationship b0848dea-9412-5ca6-a564-1be1e53f47b9
+	fromColumn: fact_registration.energy_key
+	toColumn: dim_energy.energy_key
+
+relationship 6e972d9b-a4f3-549e-a2ad-339de9dcad4f
+	fromColumn: fact_registration.manufacturer_key
+	toColumn: dim_manufacturer.manufacturer_key
+
+relationship ee9ba462-7cb1-5ebe-a397-221e36427b6e
+	fromColumn: fact_registration.batch_key
+	toColumn: dim_batch.batch_key
+
+relationship e0c6ffdf-0171-558e-8c1e-d112ac7a8da8
+	fromColumn: validation_results.batch_id
+	toColumn: dim_batch.batch_id
+
+relationship 44257066-b25e-5bb3-a824-cc40908d7f64
+	fromColumn: reconciliation.country
+	toColumn: dim_country.iso2
+
+relationship e9993da2-a5b6-52d0-aadc-187fee625fa3
+	fromColumn: pub_country_public.country
+	toColumn: dim_country.iso2

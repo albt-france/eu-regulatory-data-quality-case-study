@@ -1,0 +1,38 @@
+table dim_country
+	lineageTag: 66473eef-89d0-5c87-a40e-3d6816c4bec8
+
+	column country_key
+		dataType: int64
+		isHidden
+		formatString: 0
+		lineageTag: e1dc0c35-cb32-52f0-8e74-cf43bdb7f8e9
+		summarizeBy: none
+		sourceColumn: country_key
+
+	column iso2
+		dataType: string
+		lineageTag: 80279f41-2d73-538f-a0d7-a1e37c516bb4
+		summarizeBy: none
+		sourceColumn: iso2
+
+	column country_name
+		dataType: string
+		lineageTag: 74663562-7435-510a-b5d3-e356f9442370
+		summarizeBy: none
+		sourceColumn: country_name
+
+	column region
+		dataType: string
+		lineageTag: 43ebbcc2-5acc-5bb5-841a-036561926f23
+		summarizeBy: none
+		sourceColumn: region
+
+	partition dim_country = m
+		mode: import
+		source =
+				let
+					Source = Csv.Document(File.Contents(DataFolder & "model\powerbi\dim_country.csv"), [Delimiter=",", Encoding=65001, QuoteStyle=QuoteStyle.Csv]),
+					Promoted = Table.PromoteHeaders(Source, [PromoteAllScalars=true]),
+					Typed = Table.TransformColumnTypes(Promoted, {{"country_key", Int64.Type}, {"iso2", type text}, {"country_name", type text}, {"region", type text}}, "en-US")
+				in
+					Typed

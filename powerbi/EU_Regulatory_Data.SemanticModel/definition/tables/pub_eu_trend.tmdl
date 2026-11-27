@@ -1,0 +1,47 @@
+table pub_eu_trend
+	lineageTag: 9eed54ca-cade-5b8e-8653-e1e8522ab0d3
+
+	column year
+		dataType: int64
+		formatString: 0
+		lineageTag: caf595ff-b405-5eaa-89e8-2db31fc673cb
+		summarizeBy: none
+		sourceColumn: year
+
+	column new_cars
+		dataType: double
+		formatString: #,0
+		lineageTag: 48e3d641-bcac-55c1-8d98-d2cb7cc4db60
+		summarizeBy: none
+		sourceColumn: new_cars
+
+	column bev
+		dataType: double
+		formatString: #,0
+		lineageTag: 0a69c8b5-ad3e-5d92-8348-0edf30a0cb75
+		summarizeBy: none
+		sourceColumn: bev
+
+	column bev_share
+		dataType: double
+		formatString: 0.0%
+		lineageTag: 48d3a555-727d-57c4-91cb-9914dac4a739
+		summarizeBy: none
+		sourceColumn: bev_share
+
+	column phev_share
+		dataType: double
+		formatString: 0.0%
+		lineageTag: c90c1ee7-d2fb-5c29-877a-7e1fd22f61ab
+		summarizeBy: none
+		sourceColumn: phev_share
+
+	partition pub_eu_trend = m
+		mode: import
+		source =
+				let
+					Source = Csv.Document(File.Contents(DataFolder & "model\powerbi\pub_eu_trend.csv"), [Delimiter=",", Encoding=65001, QuoteStyle=QuoteStyle.Csv]),
+					Promoted = Table.PromoteHeaders(Source, [PromoteAllScalars=true]),
+					Typed = Table.TransformColumnTypes(Promoted, {{"year", Int64.Type}, {"new_cars", type number}, {"bev", type number}, {"bev_share", type number}, {"phev_share", type number}}, "en-US")
+				in
+					Typed

@@ -1,0 +1,137 @@
+# Indicator catalogue. One definition per indicator, used everywhere:
+#  - sql: the reference formula (DuckDB, model tables)
+#  - dax: the Power BI measure (powerbi/.../tables/_Measures.tmdl is generated from this file)
+#  - the dashboard and the PDF read name, definition and unit from this file.
+# Owners are fictional roles.
+
+- id: registrations
+  name: Registrations
+  definition: Number of newly registered passenger cars in validated submissions (simulated records x scale 4).
+  sql: SUM(fact_registration.registrations)
+  dax: SUM ( fact_registration[registrations] )
+  format: "#,0"
+  grain: batch x month x energy group x manufacturer
+  unit: registrations
+  source: fact_registration
+  data_type: SIMULATED
+  owner: Analytics engineer (fictional role)
+
+- id: bev_share
+  name: BEV Share
+  definition: Battery electric registrations divided by all registrations.
+  sql: SUM(registrations) FILTER (WHERE energy_group = 'BEV') / SUM(registrations)
+  dax: DIVIDE ( CALCULATE ( [Registrations], dim_energy[energy_group] = "BEV" ), [Registrations] )
+  format: "0.0%"
+  grain: any level of the star schema
+  unit: share
+  source: fact_registration, dim_energy
+  data_type: SIMULATED
+  owner: Analytics engineer (fictional role)
+
+- id: phev_share
+  name: PHEV Share
+  definition: Plug-in hybrid registrations (code PHEV in v1, PHEV-P and PHEV-D in v2) divided by all registrations.
+  sql: SUM(registrations) FILTER (WHERE energy_group = 'PHEV') / SUM(registrations)
+  dax: DIVIDE ( CALCULATE ( [Registrations], dim_energy[energy_group] = "PHEV" ), [Registrations] )
+  format: "0.0%"
+  grain: any level of the star schema
+  unit: share
+  source: fact_registration, dim_energy
+  data_type: SIMULATED
+  owner: Reference data steward (fictional role)
+
+- id: avg_co2_weighted
+  name: Avg CO2 (weighted)
+  definition: Registration-weighted average WLTP CO2 - sum of valid CO2 values divided by their count. Quarantined values (rule R07, R08) are excluded.
+  sql: SUM(co2_sum) / SUM(co2_n)
+  dax: DIVIDE ( SUM ( fact_registration[co2_sum] ), SUM ( fact_registration[co2_n] ) )
+  format: "0.0"
+  grain: any level of the star schema
+  unit: g/km
+  source: fact_registration
+  data_type: SIMULATED
+  owner: Analytics engineer (fictional role)
+
+- id: validation_pass_rate
+  name: Validation Pass Rate
+  definition: Share of submitted batches that pass every blocking rule at first submission.
+  sql: AVG(CASE WHEN failed THEN 0 ELSE 1 END) FROM batch_status
+  dax: DIVIDE ( COUNTROWS ( FILTER ( dim_batch, dim_batch[failed] = FALSE ) ), COUNTROWS ( dim_batch ) )
+  format: "0.0%"
+  grain: batch
+  unit: share of batches
+  source: batch_status / dim_batch
+  data_type: SIMULATED
+  owner: Data quality lead (fictional role)
+
+- id: rule_failure_rate
+  name: Rule Failure Rate
+  definition: Rows failing a rule divided by rows checked by that rule.
+  sql: SUM(n_fail) / SUM(n_checked) FROM validation_results
+  dax: DIVIDE ( SUM ( validation_results[n_fail] ), SUM ( validation_results[n_checked] ) )
+  format: "0.00%"
+  grain: rule x batch
+  unit: share of rows
+  source: validation_results
+  data_type: SIMULATED
+  owner: Data quality lead (fictional role)
+
+- id: reconciliation_gap_pct
+  name: Reconciliation Gap %
+  definition: (validated submissions x scale - Eurostat) / Eurostat, validated layer.
+  sql: SUM(gap) / SUM(eurostat_registrations) FROM reconciliation WHERE layer = 'validated'
+  dax: DIVIDE ( CALCULATE ( SUM ( reconciliation[gap] ), reconciliation[layer] = "validated" ), CALCULATE ( SUM ( reconciliation[eurostat_registrations] ), reconciliation[layer] = "validated" ) )
+  format: "0.0%"
+  grain: country x year
+  unit: share of the Eurostat value
+  source: reconciliation (SIMULATED vs PUBLIC DATA)
+  data_type: SIMULATED
+  owner: Data quality lead (fictional role)
+
+- id: within_tolerance
+  name: Country-Years Within Tolerance
+  definition: Number of country-years whose validated total is within 3 % (or 200 registrations) of Eurostat.
+  sql: COUNT(*) FILTER (WHERE status = 'within_tolerance') FROM reconciliation WHERE layer = 'validated'
+  dax: CALCULATE ( COUNTROWS ( reconciliation ), reconciliation[layer] = "validated", reconciliation[status] = "within_tolerance" )
+  format: "0"
+  grain: country x year
+  unit: country-years
+  source: reconciliation
+  data_type: SIMULATED
+  owner: Data quality lead (fictional role)
+
+- id: late_batches
+  name: Late Batches
+  definition: Batches filed after the reporting deadline (not loaded until the revision cycle).
+  sql: COUNT(*) FILTER (WHERE status = 'excluded_late') FROM batch_status
+  dax: CALCULATE ( COUNTROWS ( dim_batch ), dim_batch[status] = "excluded_late" )
+  format: "0"
+  grain: batch
+  unit: batches
+  source: batch_status / dim_batch
+  data_type: SIMULATED
+  owner: Submissions coordinator (fictional role)
+
+- id: eurostat_new_cars
+  name: Eurostat New Cars
+  definition: New passenger cars as published by Eurostat (road_eqr_carpda, mot_nrg = TOTAL).
+  sql: SUM(value) FROM stg_eurostat WHERE mot_nrg = 'TOTAL'
+  dax: SUM ( pub_country_public[new_cars] )
+  format: "#,0"
+  grain: country x year
+  unit: registrations
+  source: Eurostat road_eqr_carpda
+  data_type: PUBLIC DATA
+  owner: Reference data steward (fictional role)
+
+- id: eurostat_bev_share
+  name: Eurostat BEV Share
+  definition: Battery electric (mot_nrg = ELC) divided by all new cars (TOTAL), as published by Eurostat.
+  sql: SUM(value) FILTER (WHERE mot_nrg = 'ELC') / SUM(value) FILTER (WHERE mot_nrg = 'TOTAL')
+  dax: DIVIDE ( SUM ( pub_country_public[bev] ), SUM ( pub_country_public[new_cars] ) )
+  format: "0.0%"
+  grain: country x year
+  unit: share
+  source: Eurostat road_eqr_carpda
+  data_type: PUBLIC DATA
+  owner: Reference data steward (fictional role)

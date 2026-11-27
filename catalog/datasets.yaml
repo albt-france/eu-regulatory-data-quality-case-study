@@ -1,0 +1,160 @@
+# Central data catalogue of the fictional "Data Unit" - one record per dataset.
+# Fields are inspired by DCAT-AP (title, description, publisher, license, temporal, accrualPeriodicity,
+# distribution) and completed with governance fields (owner, layer, known_quality, lineage).
+# Owners are fictional roles, never people.
+
+- id: estat_road_eqr_carpda
+  title: New passenger cars by type of motor energy
+  description: Annual first registrations of new passenger cars by energy type and country, as published by Eurostat.
+  publisher: Eurostat
+  license: CC BY 4.0
+  landing_page: https://ec.europa.eu/eurostat/databrowser/view/road_eqr_carpda/default/table
+  temporal: {start: 2013, end: 2025}
+  accrual_periodicity: annual
+  spatial: EU27 Member States (plus EFTA and candidate countries in the source)
+  distributions:
+    - {format: JSON-stat 2.0, access_url: "https://ec.europa.eu/eurostat/api/dissemination/statistics/1.0/data/road_eqr_carpda"}
+    - {format: SDMX TSV (gzip), access_url: "https://ec.europa.eu/eurostat/api/dissemination/sdmx/2.1/data/road_eqr_carpda/?format=TSV&compressed=true"}
+  data_type: PUBLIC DATA
+  layer: raw -> staged (stg_eurostat, stg_eurostat_tsv, stg_eurostat_energy)
+  owner: Reference data steward (fictional role)
+  known_quality:
+    - "Observation flags: i (imputed), p (provisional), e (estimated), b (break in series); kept in a separate flag column."
+    - "Hybrid categories overlap with petrol and diesel totals: never add them to TOTAL."
+    - "JSON and TSV distributions compared cell by cell: 0 mismatches at extraction."
+  lineage: sql/01_raw_to_staged.sql
+
+- id: estat_road_eqr_carpda_dataflow
+  title: SDMX dataflow metadata for road_eqr_carpda
+  description: Structure and update annotations (creation, last data update, observation count, ESMS link).
+  publisher: Eurostat
+  license: CC BY 4.0
+  landing_page: https://ec.europa.eu/eurostat/api/dissemination/sdmx/2.1/dataflow/ESTAT/road_eqr_carpda
+  temporal: {start: 2013, end: 2025}
+  accrual_periodicity: on update
+  distributions:
+    - {format: SDMX-JSON, access_url: "https://ec.europa.eu/eurostat/api/dissemination/sdmx/2.1/dataflow/ESTAT/road_eqr_carpda?format=JSON"}
+  data_type: PUBLIC DATA
+  layer: raw (metadata only)
+  owner: Reference data steward (fictional role)
+  known_quality: ["Used to fill this catalogue record (last update, observation count)."]
+  lineage: src/build_catalog.py
+
+- id: dataeuropa_dcat_records
+  title: data.europa.eu catalogue search (DCAT-AP records)
+  description: Search results of the European data portal for CO2 emissions of passenger cars; used as the model for the fields of this catalogue, not as figures.
+  publisher: data.europa.eu (records from national and EU publishers)
+  license: Set per record by each publisher (the first records found use the Swiss "terms_by" and the UK Open Government Licence); check the portal terms before any reuse.
+  landing_page: https://data.europa.eu/data/datasets?query=co2%20emissions%20passenger%20cars
+  temporal: {start: null, end: null}
+  accrual_periodicity: continuous
+  distributions:
+    - {format: JSON (search API), access_url: "https://data.europa.eu/api/hub/search/search?q=co2%20emissions%20passenger%20cars"}
+  data_type: PUBLIC DATA
+  layer: raw (metadata only)
+  owner: Catalogue manager (fictional role)
+  known_quality: ["Read as UTF-8 (publisher names contain accents)."]
+  lineage: src/build_catalog.py
+
+- id: eea_co2_cars
+  title: Monitoring of CO2 emissions from new passenger cars (EEA)
+  description: Vehicle-level regulatory dataset (one row per registered vehicle type). Planned as a second reconciliation source.
+  publisher: European Environment Agency
+  license: CC BY 4.0 (according to the EEA datahub page)
+  landing_page: https://www.eea.europa.eu/en/datahub/datahubitem-view/fa8b1229-3db6-495d-b18e-9c9b3267c02b
+  temporal: {start: null, end: null}
+  accrual_periodicity: annual
+  distributions:
+    - {format: SQL API (discodata), access_url: "https://discodata.eea.europa.eu/sql"}
+  data_type: PUBLIC DATA
+  layer: not loaded
+  owner: Reference data steward (fictional role)
+  known_quality: ["Not reachable at extraction (SQL API HTTP 502, file server timeout, 27 Nov 2026): not used, no EEA figure cited."]
+  lineage: src/fetch_public.py (status in data/raw/_fetch_log.csv)
+
+- id: sim_vehicles
+  title: Member State submissions - vehicle records
+  description: One row per newly registered car submitted by a Member State (identifier, month, fictional manufacturer, energy code, mass, power, WLTP CO2, electric range).
+  publisher: The Data Unit (fictional)
+  license: Simulated data, released with the code
+  temporal: {start: 2023, end: 2025}
+  accrual_periodicity: monthly batches
+  distributions:
+    - {format: Parquet (hive-partitioned by year and country), access_url: data/simulated/vehicles/}
+  data_type: SIMULATED
+  layer: raw -> staged (stg_vehicles) -> validated (vehicles_validated)
+  owner: Submissions coordinator (fictional role)
+  known_quality:
+    - "Scale 1:4 (one record = four registrations), calibrated on Eurostat volumes."
+    - "Planted issues documented in docs/data_issues_log.md."
+  lineage: src/simulate_submissions.py -> sql/01, sql/02
+
+- id: sim_submissions
+  title: Member State submissions - batch register
+  description: One row per submitted batch (country, period, version, channel, filing date, deadline, declared rows).
+  publisher: The Data Unit (fictional)
+  license: Simulated data, released with the code
+  temporal: {start: 2023, end: 2025}
+  accrual_periodicity: monthly
+  distributions: [{format: CSV, access_url: data/simulated/submissions.csv}]
+  data_type: SIMULATED
+  layer: staged (stg_submissions) -> dim_batch
+  owner: Submissions coordinator (fictional role)
+  known_quality: ["Resubmissions must replace, not append (see issue DI-01)."]
+  lineage: sql/01_raw_to_staged.sql
+
+- id: sim_code_lists
+  title: Energy type code lists (versioned)
+  description: Code list v1 (2023-2024) and v2 (from 2025, plug-in hybrids split by fuel) with a crosswalk.
+  publisher: The Data Unit (fictional)
+  license: Simulated data, released with the code
+  temporal: {start: 2023, end: null}
+  accrual_periodicity: on change
+  distributions: [{format: JSON, access_url: data/simulated/code_lists.json}]
+  data_type: SIMULATED
+  layer: staged (stg_code_list, stg_crosswalk)
+  owner: Reference data steward (fictional role)
+  known_quality: ["Every code has a validity period; codes are resolved against the version valid at registration."]
+  lineage: sql/01_raw_to_staged.sql
+
+- id: validation_results
+  title: Validation results by rule and batch
+  description: Rows checked, rows failed, failure rate and blocking status for each of the 12 rules and each batch.
+  publisher: The Data Unit (fictional)
+  license: Simulated data, released with the code
+  temporal: {start: 2023, end: 2025}
+  accrual_periodicity: each load
+  distributions: [{format: DuckDB table / CSV export, access_url: data/model/powerbi/validation_results.csv}]
+  data_type: SIMULATED
+  layer: model
+  owner: Data quality lead (fictional role)
+  known_quality: ["Rules and thresholds in docs/validation_rules.md."]
+  lineage: sql/02_validation_rules.sql
+
+- id: reconciliation
+  title: Reconciliation submissions vs Eurostat
+  description: Scaled submitted registrations vs Eurostat by country, year and energy group, in three layers (naive, validated, revised).
+  publisher: The Data Unit (fictional)
+  license: Simulated data compared with Eurostat (CC BY 4.0)
+  temporal: {start: 2023, end: 2025}
+  accrual_periodicity: each load
+  distributions: [{format: DuckDB table / CSV export, access_url: data/model/powerbi/reconciliation.csv}]
+  data_type: SIMULATED + PUBLIC DATA
+  layer: model
+  owner: Data quality lead (fictional role)
+  known_quality: ["Tolerance 3 % or 200 registrations; procedure in docs/reconciliation_procedure.md."]
+  lineage: sql/03_reconciliation.sql
+
+- id: fact_registration
+  title: Registrations fact (star schema)
+  description: Validated registrations aggregated by batch, month, energy group and manufacturer, with additive CO2 and mass sums.
+  publisher: The Data Unit (fictional)
+  license: Simulated data, released with the code
+  temporal: {start: 2023, end: 2025}
+  accrual_periodicity: each load
+  distributions: [{format: DuckDB table / CSV export, access_url: data/model/powerbi/fact_registration.csv}]
+  data_type: SIMULATED
+  layer: model (star; snowflake variant in sql/05)
+  owner: Analytics engineer (fictional role)
+  known_quality: ["Totals tested equal to vehicles_validated (sql/99_tests.sql)."]
+  lineage: sql/04_star_schema.sql

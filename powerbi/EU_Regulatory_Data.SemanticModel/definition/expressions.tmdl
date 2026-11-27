@@ -1,0 +1,5 @@
+expression DataFolder = "C:\case-study-eu-regulatory\data\" meta [IsParameterQuery=true, Type="Text", IsParameterQueryRequired=true]
+	lineageTag: 734a6033-0b9c-5db6-a5e6-c38f0b2abb00
+
+	annotation PBI_ResultType = Text
+

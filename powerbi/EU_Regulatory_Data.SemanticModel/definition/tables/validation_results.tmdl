@@ -1,0 +1,82 @@
+table validation_results
+	lineageTag: ed4a4046-6cc8-54d3-9b95-23baa6346493
+
+	column rule_id
+		dataType: string
+		lineageTag: 511690ac-df43-5316-be84-493b00378496
+		summarizeBy: none
+		sourceColumn: rule_id
+
+	column rule_name
+		dataType: string
+		lineageTag: 1190b622-d1e2-532c-9625-3cfc2e3d27e7
+		summarizeBy: none
+		sourceColumn: rule_name
+
+	column dimension
+		dataType: string
+		lineageTag: c99f6d3a-afea-5916-85f6-e657b10a8243
+		summarizeBy: none
+		sourceColumn: dimension
+
+	column severity
+		dataType: string
+		lineageTag: f7258608-72c9-5b40-8266-b5659977a1cf
+		summarizeBy: none
+		sourceColumn: severity
+
+	column batch_id
+		dataType: string
+		lineageTag: 9f49283c-9646-540f-8c36-108825c79bcf
+		summarizeBy: none
+		sourceColumn: batch_id
+
+	column country
+		dataType: string
+		lineageTag: da6bf8b5-881f-53eb-8bb4-8a9c7906bbde
+		summarizeBy: none
+		sourceColumn: country
+
+	column year
+		dataType: int64
+		formatString: 0
+		lineageTag: 36d53b8a-1d30-59ad-8e75-0b3bd46c770a
+		summarizeBy: none
+		sourceColumn: year
+
+	column n_checked
+		dataType: int64
+		formatString: #,0
+		lineageTag: 19fbadbe-e680-57ea-9f50-71fb3eb16d87
+		summarizeBy: none
+		sourceColumn: n_checked
+
+	column n_fail
+		dataType: int64
+		formatString: #,0
+		lineageTag: a7f04584-8982-5dd2-bdd7-b5cbdb8ce136
+		summarizeBy: none
+		sourceColumn: n_fail
+
+	column fail_rate
+		dataType: double
+		formatString: 0.00%
+		lineageTag: c279e0e5-3bf7-5b12-8b91-f1dbfc5908c3
+		summarizeBy: none
+		sourceColumn: fail_rate
+
+	column blocks_lot
+		dataType: boolean
+		lineageTag: 2fc65e4b-3b95-5811-8713-d6a309269d62
+		summarizeBy: none
+		sourceColumn: blocks_lot
+
+	partition validation_results = m
+		mode: import
+		source =
+				let
+					Source = Csv.Document(File.Contents(DataFolder & "model\powerbi\validation_results.csv"), [Delimiter=",", Encoding=65001, QuoteStyle=QuoteStyle.Csv]),
+					Promoted = Table.PromoteHeaders(Source, [PromoteAllScalars=true]),
+					Typed = Table.TransformColumnTypes(Promoted, {{"rule_id", type text}, {"rule_name", type text}, {"dimension", type text}, {"severity", type text}, {"batch_id", type text}, {"country", type text}, {"year", Int64.Type}, {"n_checked", Int64.Type}, {"n_fail", Int64.Type}, {"fail_rate", type number}, {"blocks_lot", type logical}}, "en-US")
+				in
+					Typed
